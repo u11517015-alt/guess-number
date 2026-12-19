@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>猜數字 幾A幾B｜版本一</title>
+<style>
+  :root {font-family:system-ui,"Microsoft JhengHei",sans-serif;color:#23443d;background:#f4f2e9;line-height:1.7}
+  * {box-sizing:border-box}
+  body {margin:0;min-height:100vh;display:grid;place-items:center;padding:28px 16px}
+  main {width:min(100%,640px)}
+  .eyebrow {margin:0 0 8px;font-size:13px;letter-spacing:.12em;color:#576b5f}
+  h1 {font-size:clamp(30px,7vw,42px);line-height:1.25;margin:0 0 12px}
+  .intro {margin:0 0 20px;color:#50645b}
+  .card {padding:clamp(22px,5vw,34px);background:#fff;border:1px solid #d1dcd1;border-radius:24px;box-shadow:0 16px 50px #274b3e0a}
+  .answer {text-align:center;font-size:40px;font-weight:750;letter-spacing:.3em;padding:6px 0 16px;min-height:72px}
+  .answer.debug {color:#a86731}
+  label {display:block;font-weight:650;margin-bottom:8px}
+  input {width:100%;font:700 34px/1.4 system-ui;text-align:center;letter-spacing:.2em;padding:12px;border:2px solid #a3b9ac;border-radius:14px;color:#23443d;background:#fbfcf8}
+  input::placeholder {color:#9ba69e;font-weight:400;letter-spacing:.1em}
+  button {font:inherit;font-weight:650;border-radius:12px;padding:12px 18px;cursor:pointer;min-height:48px}
+  .submit {width:100%;margin-top:12px;border:1px solid #315e4f;background:#315e4f;color:#fff}
+  .ghost {border:1px solid #a6b9ab;color:#315e4f;background:transparent}
+  button:disabled,input:disabled {opacity:.5;cursor:default}
+  :focus-visible {outline:3px solid #a86731;outline-offset:3px}
+  #feedback {display:flex;align-items:center;justify-content:center;text-align:center;min-height:84px;border-radius:14px;background:#edf2eb;padding:16px;margin:20px 0;color:#355a4b;font-size:20px;font-weight:650}
+  #feedback[data-tone=error] {background:#f8e9e1;color:#853b29}
+  #feedback[data-tone=win] {background:#dcebd7;color:#28512a}
+  .row {display:flex;gap:10px;flex-wrap:wrap}
+  .row button {flex:1}
+  h2 {font-size:20px;margin:24px 0 8px}
+  table {border-collapse:collapse;width:100%;font-size:16px;text-align:left}
+  th,td {padding:8px;border-bottom:1px solid #dce5da}
+  th {background:#edf2eb;font-weight:650}
+  .small {font-size:14px;color:#5b6b61}
+  #debug[aria-pressed=true] {background:#f3e3d2;border-color:#a86731;color:#6b3f17}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">數位科技概論 · 猜數字 X A Y B · 版本一</p>
+  <h1>猜四位數字</h1>
+  <p class="intro">答案是 0～9 中四個<strong>不重複</strong>的數字，可以 0 開頭。<strong>A</strong>＝數字與位置都對；<strong>B</strong>＝數字對、位置不對。猜到 <strong>4A0B</strong> 就贏了。</p>
+  <section class="card" aria-label="猜數字遊戲">
+    <div id="answer" class="answer" aria-live="polite">＊＊＊＊</div>
+    <form id="form" novalidate>
+      <label for="guess">你猜的四位數字</label>
+      <input id="guess" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="例如 0123" aria-describedby="feedback">
+      <button id="submit" class="submit" type="submit">猜看看</button>
+    </form>
+    <p id="feedback" role="status" aria-live="polite">請輸入四個不重複的數字。</p>
+    <div class="row">
+      <button id="restart" class="ghost" type="button">重新開始（換新答案）</button>
+      <button id="debug" class="ghost" type="button" aria-pressed="false">除錯模式：關</button>
+    </div>
+    <h2>這一局的猜測紀錄（<span id="count">0</span> 次）</h2>
+    <div id="history"><p class="small">還沒有猜測。</p></div>
+    <p class="small">除錯模式只是教學測試工具：開啟會顯示答案，關閉會隱藏；切換不會換答案、不會清紀錄、也不會增加猜測次數。</p>
+  </section>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+// ---------- 遊戲規則（純函式） ----------
+function newAnswer() {                       // 0～9 洗牌後取前四個 → 四個不重複數字，可以 0 開頭
+  const d = '0123456789'.split('');
+  for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+  return d.slice(0, 4).join('');
+}
+function validate(text) {                    // 回傳錯誤訊息；空字串代表有效
+  const t = String(text).trim();
+  if (!t) return '請輸入四位數字，不能空白。';
+  if (!/^\d+$/.test(t)) return '只能輸入數字 0～9。';
+  if (t.length !== 4) return '必須剛好四位數字（0 開頭也要輸入，例如 0123）。';
+  if (new Set(t).size !== 4) return '四個數字不能重複。';
+  return '';
+}
+function score(guess, answer) {              // A：位置數字都對；B：數字對位置不同
+  let a = 0, b = 0;
+  for (let i = 0; i < 4; i++) { if (guess[i] === answer[i]) a++; else if (answer.includes(guess[i])) b++; }
+  return { a, b };
+}
+
+// ---------- 狀態 ----------
+let answer = newAnswer(), guesses = [], won = false, debugOn = false;
+
+function render() {
+  $('answer').textContent = debugOn || won ? answer : '＊＊＊＊';
+  $('answer').classList.toggle('debug', debugOn && !won);
+  $('debug').textContent = '除錯模式：' + (debugOn ? '開' : '關');
+  $('debug').setAttribute('aria-pressed', String(debugOn));
+  $('guess').disabled = $('submit').disabled = won;
+  $('count').textContent = guesses.length;
+  const box = $('history'); box.replaceChildren();
+  if (!guesses.length) { const p = document.createElement('p'); p.className = 'small'; p.textContent = '還沒有猜測。'; box.append(p); return; }
+  const t = document.createElement('table');
+  t.innerHTML = '<thead><tr><th scope="col">次序</th><th scope="col">猜測</th><th scope="col">結果</th></tr></thead>';
+  const body = document.createElement('tbody');
+  guesses.forEach((g, i) => {
+    const tr = document.createElement('tr');
+    [i + 1, g.value, g.a + 'A' + g.b + 'B'].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
+    body.append(tr);
+  });
+  t.append(body); box.append(t);
+}
+function say(text, tone = '') { $('feedback').textContent = text; $('feedback').dataset.tone = tone; }
+
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  if (won) return;
+  const text = $('guess').value.trim(), err = validate(text);
+  if (err) { $('guess').setAttribute('aria-invalid', 'true'); say(err + '（這次不算有效猜測）', 'error'); return; }
+  $('guess').removeAttribute('aria-invalid');
+  const s = score(text, answer);
+  guesses.push({ value: text, a: s.a, b: s.b });
+  if (s.a === 4) { won = true; say('4A0B！猜對了，答案是 ' + answer + '，共猜 ' + guesses.length + ' 次。', 'win'); }
+  else say(text + '：' + s.a + 'A' + s.b + 'B');
+  $('guess').value = ''; render(); if (!won) $('guess').focus();
+});
+$('restart').addEventListener('click', () => {
+  answer = newAnswer(); guesses = []; won = false; debugOn = false;   // 新局：除錯預設關閉
+  $('guess').value = ''; $('guess').removeAttribute('aria-invalid');
+  say('新局開始，請輸入四個不重複的數字。'); render(); $('guess').focus();
+});
+$('debug').addEventListener('click', () => { debugOn = !debugOn; render(); });  // 只切換顯示，不動答案／紀錄
+render();
+</script>
+</body>
+</html>

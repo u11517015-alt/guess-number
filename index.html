@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>猜數字 幾A幾B｜四個版本</title>
+<style>
+:root{font-family:system-ui,"Microsoft JhengHei",sans-serif;color:#23443d;background:#f4f2e9;line-height:1.7}
+body{margin:0;padding:32px 16px;display:grid;place-items:center}main{width:min(100%,680px)}
+h1{margin:0 0 8px}.card{background:#fff;border:1px solid #d1dcd1;border-radius:18px;padding:18px 22px;margin:14px 0}
+a{color:#315e4f;font-weight:650}.small{font-size:14px;color:#5b6b61}.off{color:#853b29}
+</style></head><body><main>
+<h1>猜數字 幾A幾B</h1>
+<p>李宥儀 · u11517015 · 數位科技概論。答案是四個不重複的數字（可 0 開頭），A＝數字與位置都對，B＝數字對位置不對。</p>
+<div class="card"><a href="my-v1/">版本一</a><p class="small">基本遊戲＋可開關的除錯模式。</p></div>
+<div class="card"><a href="my-v2/">版本二</a><p class="small">多局歷史（重新整理後清空）。</p></div>
+<div class="card" id="v3"><strong>版本三</strong><p class="small">代號＋Google Apps Script 雲端存檔。</p></div>
+<div class="card" id="v4"><strong>版本四</strong><p class="small">Google 帳號＋個人試算表存檔。</p></div>
+<script>
+// 部署 GAS 後，把兩個網頁應用程式網址（結尾 /exec）貼在下面，再重新上傳這個檔案。
+const EXEC_V3 = '';
+const EXEC_V4 = '';
+[['v3',EXEC_V3,'my-v3/'],['v4',EXEC_V4,'my-v4/']].forEach(([id,url,dir])=>{
+  const c=document.getElementById(id),p=document.createElement('p');p.className='small';
+  if(url){const a=document.createElement('a');a.href=url;a.textContent='開啟遊戲（GAS /exec）';c.append(a);}
+  else{p.classList.add('off');p.textContent='尚未設定 /exec 網址（部署 GAS 後填入）。程式碼在 '+dir;c.append(p);}
+});
+</script></main></body></html>
