@@ -13,13 +13,14 @@ a{color:#315e4f;font-weight:650}.small{font-size:14px;color:#5b6b61}.off{color:#
 <div class="card"><a href="my-v2/">版本二</a><p class="small">多局歷史（重新整理後清空）。</p></div>
 <div class="card" id="v3"><strong>版本三</strong><p class="small">代號＋Google Apps Script 雲端存檔。</p></div>
 <div class="card" id="v4"><strong>版本四</strong><p class="small">Google 帳號＋個人試算表存檔。</p></div>
+<p class="small">若開啟 /exec 網址出現「找不到檔案」，請用無痕視窗，只登入一個 Google 帳號再開。</p>
 <script>
-// 部署 GAS 後，把兩個網頁應用程式網址（結尾 /exec）貼在下面，再重新上傳這個檔案。
-const EXEC_V3 = '';
-const EXEC_V4 = '';
+// 兩個 Google Apps Script 網頁應用程式網址（結尾 /exec）。
+const EXEC_V3 = 'https://script.google.com/macros/s/AKfycbxMF8gph55WWWwGP88Mpab5EFstM-sqseAPLlkmPLITtOskhsVYDmp6GyhWXJYIsZtV6w/exec';
+const EXEC_V4 = 'https://script.google.com/macros/s/AKfycbynId8SiYB9j_9Ptafa7udpcualD3koI8oy3bKi-e15VXUCcbwgsA8kcz5O2GzPtpFD/exec';
 [['v3',EXEC_V3,'my-v3/'],['v4',EXEC_V4,'my-v4/']].forEach(([id,url,dir])=>{
   const c=document.getElementById(id),p=document.createElement('p');p.className='small';
-  if(url){const a=document.createElement('a');a.href=url;a.textContent='開啟遊戲（GAS /exec）';c.append(a);}
+  if(url){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='開啟遊戲（GAS /exec）';c.append(a);}
   else{p.classList.add('off');p.textContent='尚未設定 /exec 網址（部署 GAS 後填入）。程式碼在 '+dir;c.append(p);}
 });
 </script></main></body></html>
